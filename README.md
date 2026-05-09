@@ -1,5 +1,13 @@
 # Multi API Rate Limiter LLD
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/FastAPI-Rate%20Limiter-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Design-HLD%20%2B%20LLD-7C3AED?style=for-the-badge" alt="HLD LLD" />
+  <img src="https://img.shields.io/badge/Algorithms-5%20Strategies-F97316?style=for-the-badge" alt="Algorithms" />
+  <img src="https://img.shields.io/badge/Tests-8%20Passing-16A34A?style=for-the-badge" alt="Tests" />
+</p>
+
 This repository contains my interview-level implementation of a flexible rate limiting library using Python and FastAPI.
 
 The goal is to show clean HLD, LLD, SOLID design, multiple rate limiting algorithms, combined API limits, thread safety, and testable behavior. I intentionally kept it small enough to explain in a one-hour system design plus coding interview.
@@ -34,6 +42,7 @@ A request is allowed only if every applicable rule passes.
 ## High Level Design
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart LR
     A["Client Request"] --> B["FastAPI App"]
     B --> C["RateLimitMiddleware"]
@@ -46,11 +55,24 @@ flowchart LR
     I --> J{"All rules pass?"}
     J -- "Yes" --> K["API Handler"]
     J -- "No" --> L["429 Too Many Requests"]
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef framework fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px
+    classDef core fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A client
+    class B,C framework
+    class D,E,F,G,H,I core
+    class J decision
+    class K success
+    class L reject
 ```
 
 Rate limiting sits in middleware, before the request reaches the actual API handler.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "actorBkg": "#dbeafe", "actorBorder": "#2563eb", "actorTextColor": "#1e3a8a", "activationBkgColor": "#ede9fe", "activationBorderColor": "#7c3aed", "noteBkgColor": "#fef3c7", "noteTextColor": "#78350f", "sequenceNumberColor": "#475569"}}}%%
 sequenceDiagram
     participant Client
     participant Middleware as RateLimitMiddleware
@@ -203,6 +225,7 @@ Window 2 = 60s to 119s
 ### Visual Flow
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["Request arrives"] --> B["Find fixed window id"]
     B --> C["Read count for this window"]
@@ -210,6 +233,16 @@ flowchart TD
     D -- "Yes" --> E["Increment count"]
     E --> F["Allow"]
     D -- "No" --> G["Reject"]
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef work fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A input
+    class B,C,E work
+    class D decision
+    class F success
+    class G reject
 ```
 
 ### Simulation
@@ -229,6 +262,7 @@ flowchart TD
 Fixed window is simple, but it can allow bursts near boundaries.
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryColor": "#dbeafe", "primaryBorderColor": "#2563eb", "primaryTextColor": "#1e3a8a", "secondaryColor": "#fef3c7", "tertiaryColor": "#fee2e2", "lineColor": "#475569"}}}%%
 timeline
     title Fixed Window Boundary Burst
     58s : 5 requests allowed
@@ -269,6 +303,7 @@ Only timestamps greater than 6s are counted
 ### Visual Flow
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["Request arrives"] --> B["window_start = now - window_seconds"]
     B --> C["Remove expired timestamps"]
@@ -277,6 +312,16 @@ flowchart TD
     E -- "Yes" --> F["Append current timestamp"]
     F --> G["Allow"]
     E -- "No" --> H["Reject"]
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef window fill:#ecfeff,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A input
+    class B,C,D,F window
+    class E decision
+    class G success
+    class H reject
 ```
 
 ### Simulation
@@ -336,6 +381,7 @@ estimated_count =
 ### Visual Flow
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["Request arrives"] --> B["Find current window"]
     B --> C["Normalize previous and current counts"]
@@ -345,6 +391,18 @@ flowchart TD
     F -- "Yes" --> G["Increment current count"]
     G --> H["Allow"]
     F -- "No" --> I["Reject"]
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef counter fill:#f0fdf4,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef estimate fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A input
+    class B,C,D,G counter
+    class E estimate
+    class F decision
+    class H success
+    class I reject
 ```
 
 ### Example Calculation
@@ -428,6 +486,7 @@ refill_rate = limit / window_seconds
 ### Visual Flow
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["Request arrives"] --> B["Calculate elapsed time"]
     B --> C["Refill tokens based on elapsed time"]
@@ -435,6 +494,16 @@ flowchart TD
     D -- "Yes" --> E["Consume 1 token"]
     E --> F["Allow"]
     D -- "No" --> G["Reject"]
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef token fill:#ffedd5,stroke:#f97316,color:#7c2d12,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A input
+    class B,C,E token
+    class D decision
+    class F success
+    class G reject
 ```
 
 ### Simulation
@@ -496,12 +565,23 @@ leak_rate = limit / window_seconds
 ### Visual Flow
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["Request burst"] --> B["Drain queue based on elapsed time"]
     B --> C{"queue_size < capacity?"}
     C -- "Yes" --> D["Add request to queue"]
     D --> E["Allow"]
     C -- "No" --> F["Reject"]
+    classDef input fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef queue fill:#fce7f3,stroke:#db2777,color:#831843,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A input
+    class B,D queue
+    class C decision
+    class E success
+    class F reject
 ```
 
 ### Simulation
@@ -565,6 +645,7 @@ group_key = "upload_download_group"
 ### Visual
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Segoe UI, Arial", "primaryTextColor": "#0f172a", "lineColor": "#475569"}}}%%
 flowchart TD
     A["/upload request"] --> B["Check /upload specific rule"]
     A --> C["Check upload_download_group rule"]
@@ -575,6 +656,18 @@ flowchart TD
     E --> F
     F -- "Yes" --> G["Allow"]
     F -- "No" --> H["Reject"]
+    classDef endpoint fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef specific fill:#ecfeff,stroke:#0891b2,color:#164e63,stroke-width:2px
+    classDef group fill:#ede9fe,stroke:#7c3aed,color:#4c1d95,stroke-width:2px
+    classDef decision fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef reject fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    class A,D endpoint
+    class B,E specific
+    class C group
+    class F decision
+    class G success
+    class H reject
 ```
 
 ### Simulation
